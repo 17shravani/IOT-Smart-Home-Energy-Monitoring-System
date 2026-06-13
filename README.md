@@ -1,4 +1,5 @@
 # Smart Home Energy Monitoring System ⚡
+<img width="1922" height="917" alt="Screenshot 2026-06-13 164213" src="https://github.com/user-attachments/assets/c2eda829-f366-4333-aadf-2f4d134fe89d" />
 
 [![Build Status](https://img.shields.io/badge/Build-Passing-10b981?style=for-the-badge)](https://github.com/)
 [![Platform](https://img.shields.io/badge/Platform-ESP32%20%7C%20Python%203.10+-0ea5e9?style=for-the-badge)](https://github.com/)
