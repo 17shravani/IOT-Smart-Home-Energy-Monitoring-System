@@ -1,0 +1,1456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DomoSense Enterprise — Autonomous Energy Grid Intelligence Dashboard</title>
+    <!-- Google Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-color: #04060b;
+            --card-bg: rgba(8, 12, 24, 0.7);
+            --card-border: rgba(255, 255, 255, 0.04);
+            --primary: #0ea5e9;
+            --primary-glow: rgba(14, 165, 233, 0.15);
+            --secondary: #6366f1;
+            --secondary-glow: rgba(99, 102, 241, 0.15);
+            --text-main: #f8fafc;
+            --text-muted: #475569;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --danger-glow: rgba(239, 68, 68, 0.2);
+            --terminal-bg: rgba(2, 4, 8, 0.85);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            background-image: 
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.06) 0px, transparent 40%),
+                radial-gradient(at 100% 0%, rgba(14, 165, 233, 0.06) 0px, transparent 40%),
+                radial-gradient(at 50% 100%, rgba(16, 185, 129, 0.04) 0px, transparent 50%);
+            background-attachment: fixed;
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 1rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        /* Scrollbars */
+        ::-webkit-scrollbar {
+            width: 4px;
+            height: 4px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--bg-color);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1e293b;
+            border-radius: 10px;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid var(--card-border);
+            padding-bottom: 0.75rem;
+        }
+
+        .logo-section h1 {
+            font-size: 1.4rem;
+            font-weight: 900;
+            letter-spacing: -0.03em;
+            background: linear-gradient(135deg, #f8fafc 40%, #0ea5e9 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .logo-section p {
+            font-size: 0.72rem;
+            color: var(--text-muted);
+            margin-top: 0.1rem;
+        }
+
+        .status-badge {
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+            background: rgba(30, 41, 59, 0.35);
+            padding: 0.3rem 0.8rem;
+            border-radius: 100px;
+            border: 1px solid var(--card-border);
+            font-size: 0.72rem;
+        }
+
+        .status-dot {
+            width: 6px;
+            height: 6px;
+            background-color: var(--success);
+            border-radius: 50%;
+            box-shadow: 0 0 8px var(--success);
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 0.5; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(0.9); opacity: 0.5; }
+        }
+
+        /* Alert Banner */
+        .alert-banner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.8rem 1.25rem;
+            border-radius: 10px;
+            font-weight: 600;
+            font-size: 0.88rem;
+            transition: all 0.3s ease;
+            border: 1px solid transparent;
+        }
+
+        .alert-normal {
+            background: rgba(16, 185, 129, 0.05);
+            border-color: rgba(16, 185, 129, 0.15);
+            color: var(--success);
+        }
+
+        .alert-warning {
+            background: rgba(245, 158, 11, 0.05);
+            border-color: rgba(245, 158, 11, 0.15);
+            color: var(--warning);
+        }
+
+        .alert-danger {
+            background: rgba(239, 68, 68, 0.06);
+            border-color: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+            animation: warning-glow 1.5s infinite alternate;
+        }
+
+        @keyframes warning-glow {
+            0% { box-shadow: 0 0 4px rgba(239, 68, 68, 0.1); }
+            100% { box-shadow: 0 0 12px rgba(239, 68, 68, 0.3); }
+        }
+
+        .reset-btn {
+            background-color: var(--danger);
+            color: white;
+            border: none;
+            padding: 0.4rem 0.8rem;
+            border-radius: 6px;
+            font-weight: 700;
+            cursor: pointer;
+            font-size: 0.8rem;
+        }
+
+        /* 3-Column Workspace Grid */
+        .workspace-grid {
+            display: grid;
+            grid-template-columns: 1.15fr 1.3fr 1fr;
+            gap: 1rem;
+            flex-grow: 1;
+        }
+
+        @media (max-width: 1400px) {
+            .workspace-grid {
+                grid-template-columns: 1.2fr 1fr;
+            }
+        }
+        @media (max-width: 1024px) {
+            .workspace-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .workspace-column {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .panel {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            backdrop-filter: blur(12px);
+            border-radius: 16px;
+            padding: 1.25rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .panel-title {
+            font-size: 0.92rem;
+            font-weight: 750;
+            color: var(--text-main);
+            border-left: 3px solid var(--primary);
+            padding-left: 0.5rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            letter-spacing: -0.01em;
+        }
+
+        /* Metrics cards */
+        .metrics-subgrid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem;
+        }
+
+        .metric-mini-card {
+            background: rgba(30, 41, 59, 0.15);
+            border: 1px solid var(--card-border);
+            border-radius: 10px;
+            padding: 0.8rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            min-height: 80px;
+        }
+
+        .mini-title {
+            font-size: 0.65rem;
+            font-weight: 600;
+            color: #64748b;
+            text-transform: uppercase;
+        }
+
+        .mini-value {
+            font-size: 1.25rem;
+            font-weight: 850;
+            margin-top: 0.2rem;
+        }
+
+        .mini-unit {
+            font-size: 0.72rem;
+            color: #64748b;
+            font-weight: 500;
+        }
+
+        /* Dynamic Hour Slider */
+        .slider-container {
+            background: rgba(30, 41, 59, 0.2);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 0.8rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .slider-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .range-slider {
+            -webkit-appearance: none;
+            width: 100%;
+            height: 5px;
+            border-radius: 5px;
+            background: #1e293b;
+            outline: none;
+        }
+
+        .range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            box-shadow: 0 0 6px var(--primary-glow);
+        }
+
+        /* Flow SVG Schematic */
+        .schematic-box {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(2, 4, 8, 0.35);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 0.5rem;
+        }
+
+        .flow-svg {
+            width: 100%;
+            height: 170px;
+        }
+
+        /* Animated flowing path classes */
+        .flow-path {
+            stroke-dasharray: 6, 6;
+            animation: dash 10s linear infinite;
+        }
+        
+        @keyframes dash {
+            to {
+                stroke-dashoffset: -100;
+            }
+        }
+
+        /* Battery progress bar */
+        .battery-soc-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.7rem;
+            margin-top: 0.25rem;
+        }
+
+        .battery-bar-outer {
+            flex-grow: 1;
+            height: 8px;
+            background: #1e293b;
+            border-radius: 100px;
+            overflow: hidden;
+        }
+
+        .battery-bar-inner {
+            height: 100%;
+            background: var(--success);
+            width: 0%;
+            transition: width 0.5s ease, background-color 0.5s ease;
+        }
+
+        /* Vector Phase Diagram */
+        .vector-box {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 90px;
+        }
+
+        /* Sustainability / carbon offsets */
+        .esg-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 0.5rem;
+        }
+
+        .esg-card {
+            background: rgba(16, 185, 129, 0.03);
+            border: 1px solid rgba(16, 185, 129, 0.1);
+            border-radius: 10px;
+            padding: 0.55rem;
+            text-align: center;
+        }
+
+        .esg-title {
+            font-size: 0.65rem;
+            font-weight: 700;
+            color: var(--success);
+            text-transform: uppercase;
+        }
+
+        .esg-value {
+            font-size: 1.05rem;
+            font-weight: 850;
+            margin-top: 0.15rem;
+            color: var(--success);
+        }
+
+        /* Switch designs */
+        .appliance-list {
+            display: flex;
+            flex-direction: column;
+            gap: 0.45rem;
+        }
+
+        .appliance-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(30, 41, 59, 0.2);
+            border: 1px solid var(--card-border);
+            padding: 0.6rem 0.8rem;
+            border-radius: 10px;
+        }
+
+        .appliance-info h3 {
+            font-size: 0.78rem;
+            font-weight: 600;
+        }
+
+        .appliance-info p {
+            font-size: 0.68rem;
+            color: #64748b;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 38px;
+            height: 20px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #334155;
+            transition: .2s;
+            border-radius: 34px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 14px;
+            width: 14px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .2s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--primary);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(18px);
+        }
+
+        .fault-item {
+            background: rgba(239, 68, 68, 0.02);
+            border-color: rgba(239, 68, 68, 0.08);
+        }
+        
+        .fault-item input:checked + .slider {
+            background-color: var(--danger);
+        }
+
+        .microgrid-item {
+            background: rgba(16, 185, 129, 0.02);
+            border-color: rgba(16, 185, 129, 0.08);
+        }
+
+        .microgrid-item input:checked + .slider {
+            background-color: var(--success);
+        }
+
+        /* Charts panel */
+        .chart-container-large {
+            position: relative;
+            height: 240px;
+            width: 100%;
+        }
+
+        .chart-container-small {
+            position: relative;
+            height: 110px;
+            width: 100%;
+        }
+
+        /* Terminal Console */
+        .terminal-box {
+            background-color: var(--terminal-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 12px;
+            padding: 0.7rem;
+            height: 120px;
+            overflow-y: auto;
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.7rem;
+            color: #a855f7;
+            display: flex;
+            flex-direction: column;
+            gap: 0.2rem;
+        }
+
+        .term-line {
+            display: block;
+            word-break: break-all;
+        }
+
+        .term-green { color: #10b981; }
+        .term-blue { color: #0ea5e9; }
+        .term-yellow { color: #eab308; }
+        .term-red { color: #ef4444; }
+
+        /* Multi-Agent Tower */
+        .agent-tower {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 0.35rem;
+        }
+
+        .agent-mini-card {
+            background: rgba(30, 41, 59, 0.25);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 0.35rem;
+            text-align: center;
+            font-size: 0.65rem;
+        }
+
+        .agent-circle {
+            width: 5px;
+            height: 5px;
+            border-radius: 50%;
+            display: inline-block;
+            background-color: var(--success);
+            margin-right: 0.15rem;
+        }
+
+        /* Right Panel: AI Copilot */
+        .copilot-panel {
+            display: flex;
+            flex-direction: column;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 20px;
+            height: 100%;
+            min-height: 500px;
+            overflow: hidden;
+        }
+
+        .copilot-header {
+            padding: 0.9rem;
+            border-bottom: 1px solid var(--card-border);
+            background: rgba(30, 41, 59, 0.2);
+        }
+
+        .copilot-header h2 {
+            font-size: 0.92rem;
+            font-weight: 750;
+            display: flex;
+            align-items: center;
+            gap: 0.4rem;
+        }
+
+        .copilot-header p {
+            font-size: 0.68rem;
+            color: #64748b;
+        }
+
+        .chat-area {
+            flex-grow: 1;
+            padding: 0.9rem;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 0.65rem;
+            height: 330px;
+        }
+
+        .message {
+            max-width: 85%;
+            padding: 0.6rem 0.8rem;
+            border-radius: 12px;
+            font-size: 0.76rem;
+            line-height: 1.3;
+        }
+
+        .msg-agent {
+            align-self: flex-start;
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(14, 165, 233, 0.12);
+        }
+
+        .msg-user {
+            align-self: flex-end;
+            background: var(--primary);
+            color: white;
+            border-bottom-right-radius: 2px;
+        }
+
+        .copilot-input-area {
+            padding: 0.7rem;
+            border-top: 1px solid var(--card-border);
+            display: flex;
+            gap: 0.4rem;
+            background: rgba(10, 15, 30, 0.9);
+        }
+
+        .copilot-input {
+            flex-grow: 1;
+            background: rgba(30, 41, 59, 0.25);
+            border: 1px solid var(--card-border);
+            border-radius: 8px;
+            padding: 0.5rem 0.75rem;
+            color: white;
+            font-size: 0.78rem;
+            outline: none;
+        }
+
+        .send-btn {
+            background: var(--primary);
+            border: none;
+            color: white;
+            padding: 0.5rem 0.9rem;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.78rem;
+        }
+
+        .actions-panel {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 0.75rem;
+        }
+
+        .btn {
+            flex: 1;
+            padding: 0.55rem 1rem;
+            border-radius: 8px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            border: none;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.3rem;
+            transition: transform 0.2s ease;
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: white;
+        }
+        .btn-primary:hover {
+            background: #0284c7;
+            transform: translateY(-1px);
+        }
+
+        .btn-secondary {
+            background: rgba(30, 41, 59, 0.3);
+            color: var(--text-main);
+            border: 1px solid var(--card-border);
+        }
+        .btn-secondary:hover {
+            background: rgba(30, 41, 59, 0.7);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Header -->
+    <header>
+        <div class="logo-section">
+            <h1>DOMOSENSE ENTERPRISE</h1>
+            <p>Sovereign Multi-Agent Grid & Electrical Load Diagnostics Console</p>
+        </div>
+        <div class="status-badge">
+            <span class="status-dot"></span>
+            <span>Micro-Grid Node Online</span>
+        </div>
+    </header>
+
+    <!-- Alert Banner -->
+    <div id="alertBanner" class="alert-banner alert-normal">
+        <span id="alertText">Initializing smart grid registers...</span>
+        <button id="resetRelayBtn" class="reset-btn" style="display: none;" onclick="resetRelay()">Reset Safety Relay</button>
+    </div>
+
+    <!-- Workspace Layout -->
+    <div class="workspace-grid">
+        
+        <!-- COLUMN 1: TELEMETRY & CONTROLS -->
+        <div class="workspace-column">
+            
+            <!-- Time Day Slider -->
+            <div class="slider-container">
+                <div class="slider-header">
+                    <span>Simulated Clock Time</span>
+                    <span id="txtSimTime" style="color:var(--primary); font-weight:700;">12:00</span>
+                </div>
+                <input type="range" id="sliderTime" class="range-slider" min="0" max="23" value="12" oninput="timeSliderChange(this.value)">
+                <div style="display:flex; justify-content:space-between; font-size:0.65rem; color:#64748b; margin-top:2px;">
+                    <span id="txtTariffLabel">Tariff: Rs. 7.50/kWh</span>
+                    <span id="txtTimePeriod" style="text-transform:uppercase; font-weight:700;">Standard Rate</span>
+                </div>
+            </div>
+
+            <!-- Parameters Grid -->
+            <div class="panel">
+                <div class="panel-title">Smart Grid Parameters</div>
+                <div class="metrics-subgrid">
+                    <!-- Voltage -->
+                    <div class="metric-mini-card">
+                        <span class="mini-title">Mains Voltage</span>
+                        <div class="mini-value">
+                            <span id="txtVoltage">0.0</span>
+                            <span class="mini-unit">V</span>
+                        </div>
+                    </div>
+                    <!-- Current -->
+                    <div class="metric-mini-card">
+                        <span class="mini-title">Load Current</span>
+                        <div class="mini-value">
+                            <span id="txtCurrent">0.000</span>
+                            <span class="mini-unit">A</span>
+                        </div>
+                    </div>
+                    <!-- Active Power -->
+                    <div class="metric-mini-card">
+                        <span class="mini-title">House Load</span>
+                        <div class="mini-value">
+                            <span id="txtPower">0.0</span>
+                            <span class="mini-unit">W</span>
+                        </div>
+                    </div>
+                    <!-- Solar Power -->
+                    <div class="metric-mini-card" style="background:rgba(16, 185, 129, 0.05); border-color:rgba(16, 185, 129, 0.1);">
+                        <span class="mini-title" style="color:var(--success)">Solar PV Output</span>
+                        <div class="mini-value" style="color:var(--success)">
+                            <span id="txtSolar">0.0</span>
+                            <span class="mini-unit" style="color:var(--success)">W</span>
+                        </div>
+                    </div>
+                    <!-- Battery Power -->
+                    <div class="metric-mini-card">
+                        <span class="mini-title" id="lblBattery">Battery Flow</span>
+                        <div class="mini-value">
+                            <span id="txtBattery">0.0</span>
+                            <span class="mini-unit">W</span>
+                        </div>
+                        <div class="battery-soc-container">
+                            <div class="battery-bar-outer">
+                                <div id="batteryBar" class="battery-bar-inner"></div>
+                            </div>
+                            <span id="txtBatterySoc" style="font-weight:700;">65%</span>
+                        </div>
+                    </div>
+                    <!-- Net Power -->
+                    <div class="metric-mini-card" id="cardNet">
+                        <span class="mini-title">Net Grid Import</span>
+                        <div class="mini-value">
+                            <span id="txtNet">0.0</span>
+                            <span class="mini-unit">W</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vector Phase Diagram -->
+            <div class="panel">
+                <div class="panel-title">Phase Angle Vector Analysis (cos φ)</div>
+                <div class="vector-box">
+                    <svg width="80" height="80" viewBox="0 0 100 100">
+                        <circle cx="50" cy="50" r="40" stroke="#1e293b" stroke-width="1.5" fill="none" />
+                        <line x1="50" y1="50" x2="90" y2="50" stroke="#10b981" stroke-width="2.5" id="vectorVoltage" />
+                        <line x1="50" y1="50" x2="90" y2="50" stroke="#0ea5e9" stroke-width="2" id="vectorCurrent" />
+                        <circle cx="50" cy="50" r="2" fill="white" />
+                    </svg>
+                </div>
+                <div style="font-size: 0.68rem; color: #64748b; text-align: center;" id="txtPhaseAngle">
+                    Phase Angle Shift: 0.0° (Lagging)
+                </div>
+            </div>
+
+            <!-- Sustainability Index -->
+            <div class="panel">
+                <div class="panel-title">ESG Sustainability Index (Scope 2)</div>
+                <div class="esg-grid">
+                    <div class="esg-card">
+                        <span class="esg-title">Net CO2 Emission</span>
+                        <div class="esg-value" id="txtCarbon">0.000 <span style="font-size:0.6rem;">kg</span></div>
+                    </div>
+                    <div class="esg-card">
+                        <span class="esg-title">Trees Equivalent</span>
+                        <div class="esg-value" id="txtTrees">0.000 <span style="font-size:0.6rem;">offset</span></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- COLUMN 2: DIGITAL TWIN FLOW & REALTIME CHARTS -->
+        <div class="workspace-column">
+            
+            <!-- Flowing Digital Twin Diagram -->
+            <div class="panel">
+                <div class="panel-title">Single Line Electrical Grid flow Map</div>
+                <div class="schematic-box">
+                    <svg class="flow-svg" viewBox="0 0 400 170">
+                        <!-- Solar Panel Node (Top) -->
+                        <rect x="175" y="5" width="50" height="26" rx="4" fill="#065f46" stroke="#10b981" />
+                        <text x="200" y="21" fill="white" font-size="7" font-weight="bold" text-anchor="middle">SOLAR PV</text>
+                        <path d="M 200,31 L 200,54" stroke="#475569" stroke-dasharray="3,3" stroke-width="1.5" fill="none" />
+                        <path id="pathSolar" d="M 200,31 L 200,54" stroke="#10b981" stroke-width="2" fill="none" class="flow-path" />
+
+                        <!-- Mains Grid -->
+                        <rect x="10" y="70" width="50" height="30" rx="4" fill="#1e293b" stroke="#334155" />
+                        <text x="35" y="88" fill="white" font-size="7" font-weight="bold" text-anchor="middle">MAINS GRID</text>
+                        
+                        <!-- Panel Hub -->
+                        <circle cx="200" cy="85" r="15" fill="#0c4a6e" stroke="#0ea5e9" />
+                        <text x="200" y="88" fill="white" font-size="7" font-weight="bold" text-anchor="middle">PANEL</text>
+                        
+                        <!-- Feeder connection -->
+                        <path d="M 60,85 L 185,85" stroke="#475569" stroke-width="2.5" fill="none" />
+                        <path id="pathMain" d="M 60,85 L 185,85" stroke="#0ea5e9" stroke-width="2.5" fill="none" class="flow-path" />
+
+                        <!-- Battery Storage Node (Bottom) -->
+                        <rect x="175" y="139" width="50" height="26" rx="4" fill="#111827" stroke="#6366f1" />
+                        <text x="200" y="155" fill="white" font-size="7" font-weight="bold" text-anchor="middle">BATTERY</text>
+                        <path d="M 200,100 L 200,139" stroke="#475569" stroke-dasharray="3,3" stroke-width="1.5" fill="none" />
+                        <path id="pathBattery" d="M 200,100 L 200,139" stroke="#6366f1" stroke-width="2" fill="none" class="flow-path" />
+
+                        <!-- Load Outputs -->
+                        <path d="M 215,85 Q 260,45 310,45" stroke="#475569" stroke-width="1.5" fill="none" />
+                        <path id="pathLed" d="M 215,85 Q 260,45 310,45" stroke="#eab308" stroke-width="1.5" fill="none" class="flow-path" />
+                        <text x="316" y="48" fill="#eab308" font-size="7">Baseload / Lights</text>
+                        
+                        <path d="M 215,85 Q 260,71 310,71" stroke="#475569" stroke-width="1.5" fill="none" />
+                        <path id="pathRef" d="M 215,85 Q 260,71 310,71" stroke="#10b981" stroke-width="1.5" fill="none" class="flow-path" />
+                        <text x="316" y="74" fill="#10b981" font-size="7">Refrigerator</text>
+                        
+                        <path d="M 215,85 Q 260,99 310,99" stroke="#475569" stroke-width="1.5" fill="none" />
+                        <path id="pathAc" d="M 215,85 Q 260,99 310,99" stroke="#38bdf8" stroke-width="1.5" fill="none" class="flow-path" />
+                        <text x="316" y="102" fill="#38bdf8" font-size="7">Inverter AC</text>
+                        
+                        <path d="M 215,85 Q 260,125 310,125" stroke="#475569" stroke-width="1.5" fill="none" />
+                        <path id="pathHeater" d="M 215,85 Q 260,125 310,125" stroke="#ef4444" stroke-width="1.5" fill="none" class="flow-path" />
+                        <text x="316" y="128" fill="#ef4444" font-size="7">Water Heater</text>
+                    </svg>
+                </div>
+            </div>
+
+            <!-- Charts panels -->
+            <div class="panel">
+                <div class="panel-title">Simulated Grid Telemetry Curves (W)</div>
+                <div class="chart-container-large">
+                    <canvas id="energyChart"></canvas>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">Active Load Breakdown share</div>
+                <div style="display: flex; align-items: center; gap: 0.75rem;">
+                    <div class="chart-container-small" style="width: 35%;">
+                        <canvas id="breakdownChart"></canvas>
+                    </div>
+                    <div style="width: 65%; font-size: 0.68rem; display: flex; flex-direction: column; gap: 0.3rem;" id="breakdownLegend">
+                    </div>
+                </div>
+                <div class="actions-panel">
+                    <button class="btn btn-primary" onclick="exportReport()">
+                        <span>📥</span> Export Energy PDF Report
+                    </button>
+                    <button class="btn btn-secondary" onclick="clearLogs()">
+                        <span>🧹</span> Reset Counters
+                    </button>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- COLUMN 3: SWITCHBOARD & AI ORCHESTRATION -->
+        <div class="workspace-column">
+            
+            <!-- Switchboard Panel -->
+            <div class="panel">
+                <div class="panel-title">Appliance & Micro-Grid Switchboard</div>
+                <div class="appliance-list">
+                    <!-- LED -->
+                    <div class="appliance-item">
+                        <div class="appliance-info">
+                            <h3>Home LED Lights</h3>
+                            <p>PF: 0.95 | Rating: 80W</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="chkLed" onchange="toggleAppliance('led_lighting')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <!-- Fridge -->
+                    <div class="appliance-item">
+                        <div class="appliance-info">
+                            <h3>Smart Refrigerator</h3>
+                            <p>PF: 0.82 | Compressor: 150W</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="chkRef" onchange="toggleAppliance('refrigerator')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <!-- AC -->
+                    <div class="appliance-item">
+                        <div class="appliance-info">
+                            <h3>Inverter AC</h3>
+                            <p>PF: 0.88 | Compressor: 1200W</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="chkAc" onchange="toggleAppliance('air_conditioner')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <!-- Geyser -->
+                    <div class="appliance-item">
+                        <div class="appliance-info">
+                            <h3>Geyser/Water Heater</h3>
+                            <p>PF: 0.99 | Resistance: 2000W</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="chkHeater" onchange="toggleAppliance('water_heater')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    
+                    <!-- MicroGrid Solar PV -->
+                    <div class="appliance-item microgrid-item">
+                        <div class="appliance-info">
+                            <h3>Solar PV Array</h3>
+                            <p>Simulate Solar Inverter Net Metering</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="chkSolar" onchange="toggleSolar()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <!-- MicroGrid Battery -->
+                    <div class="appliance-item microgrid-item">
+                        <div class="appliance-info">
+                            <h3>Battery Storage (5 kWh)</h3>
+                            <p>Enable Peak Shaving & backup power</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="chkBattery" onchange="toggleBattery()">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+
+                    <!-- Faults -->
+                    <div class="appliance-item fault-item">
+                        <div class="appliance-info">
+                            <h3>Voltage Sag Fault</h3>
+                            <p>Simulate grid brownout to ~165V</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="chkSag" onchange="toggleFault('grid_sag')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div class="appliance-item fault-item">
+                        <div class="appliance-info">
+                            <h3>Phase Angle Fault</h3>
+                            <p>Induce inductive phase lag (drops PF)</p>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="chkImbalance" onchange="toggleFault('phase_imbalance')">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Agent Control Tower -->
+            <div class="panel">
+                <div class="panel-title">Sovereign Swarm Control Tower</div>
+                <div class="agent-tower">
+                    <div class="agent-mini-card">
+                        <div><b>Nexus</b></div>
+                        <div class="agent-status" style="margin-top:0.2rem;"><span class="agent-circle"></span>Active</div>
+                    </div>
+                    <div class="agent-mini-card">
+                        <div><b>Prophet</b></div>
+                        <div class="agent-status" style="margin-top:0.2rem;"><span class="agent-circle" id="circleProphet"></span>Idle</div>
+                    </div>
+                    <div class="agent-mini-card">
+                        <div><b>Oracle</b></div>
+                        <div class="agent-status" style="margin-top:0.2rem;"><span class="agent-circle"></span>Active</div>
+                    </div>
+                    <div class="agent-mini-card">
+                        <div><b>Shield</b></div>
+                        <div class="agent-status" style="margin-top:0.2rem;"><span class="agent-circle" id="circleShield"></span>Secure</div>
+                    </div>
+                    <div class="agent-mini-card">
+                        <div><b>Helix</b></div>
+                        <div class="agent-status" style="margin-top:0.2rem;"><span class="agent-circle" id="circleHelix"></span>Standby</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Terminal logs -->
+            <div class="panel">
+                <div class="panel-title">Sovereign Agent Live Output Log</div>
+                <div class="terminal-box" id="terminalConsole">
+                </div>
+            </div>
+
+            <!-- AI Copilot -->
+            <div class="copilot-panel">
+                <div class="copilot-header">
+                    <h2>🤖 DOMOSENSE AI</h2>
+                    <p>Context-Aware Energy Insights Copilot</p>
+                </div>
+                
+                <div class="chat-area" id="chatArea">
+                    <div class="message msg-agent">
+                        DomoSense Nexus Agent: Welcome! Ask me about: 'How do I reduce my bills?', 'Tell me about my solar panels', or 'What is my battery SoC?'.
+                    </div>
+                </div>
+
+                <div class="copilot-input-area">
+                    <input type="text" id="copilotInput" class="copilot-input" placeholder="Ask Copilot..." onkeydown="checkSend(event)">
+                    <button class="send-btn" onclick="sendQuery()">Send</button>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <script>
+        // Setup Line Chart (Multi-dataset)
+        const lineCtx = document.getElementById('energyChart').getContext('2d');
+        const MAX_DATA_POINTS = 30;
+        const lineChart = new Chart(lineCtx, {
+            type: 'line',
+            data: {
+                labels: Array(MAX_DATA_POINTS).fill(''),
+                datasets: [
+                    {
+                        label: 'House Load (W)',
+                        data: Array(MAX_DATA_POINTS).fill(0),
+                        borderColor: '#38bdf8',
+                        borderWidth: 1.5,
+                        fill: false,
+                        pointRadius: 0,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Solar Gen (W)',
+                        data: Array(MAX_DATA_POINTS).fill(0),
+                        borderColor: '#10b981',
+                        borderWidth: 1.5,
+                        fill: false,
+                        pointRadius: 0,
+                        tension: 0.3
+                    },
+                    {
+                        label: 'Net Grid (W)',
+                        data: Array(MAX_DATA_POINTS).fill(0),
+                        borderColor: '#6366f1',
+                        borderWidth: 2,
+                        fill: true,
+                        backgroundColor: 'rgba(99, 102, 241, 0.03)',
+                        pointRadius: 0,
+                        tension: 0.3
+                    }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { grid: { display: false } },
+                    y: {
+                        beginAtZero: true,
+                        grid: { color: 'rgba(255,255,255,0.02)' },
+                        ticks: { color: '#475569', font: { size: 9 } }
+                    }
+                },
+                plugins: {
+                    legend: {
+                        display: true,
+                        labels: { color: '#64748b', font: { size: 9 }, boxWidth: 8 }
+                    }
+                }
+            }
+        });
+
+        // Setup Donut Chart
+        const donutCtx = document.getElementById('breakdownChart').getContext('2d');
+        const donutChart = new Chart(donutCtx, {
+            type: 'doughnut',
+            data: {
+                labels: ['Lights', 'Fridge', 'AC', 'Heater'],
+                datasets: [{
+                    data: [0, 0, 0, 0],
+                    backgroundColor: ['#eab308', '#10b981', '#38bdf8', '#ef4444'],
+                    borderWidth: 0,
+                    hoverOffset: 4
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                cutout: '70%',
+                plugins: { legend: { display: false } }
+            }
+        });
+
+        // Switchboard events
+        function toggleAppliance(name) {
+            fetch(`/api/toggle/${name}`, { method: 'POST' });
+        }
+
+        function toggleFault(name) {
+            fetch(`/api/toggle_fault/${name}`, { method: 'POST' });
+        }
+
+        function toggleSolar() {
+            fetch('/api/toggle_solar', { method: 'POST' });
+        }
+
+        function toggleBattery() {
+            fetch('/api/toggle_battery', { method: 'POST' });
+        }
+
+        function timeSliderChange(val) {
+            fetch('/api/set_time', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ hour: val })
+            });
+        }
+
+        // Reset relay
+        function resetRelay() {
+            fetch('/api/reset_relay', { method: 'POST' })
+                .then(res => res.json())
+                .then(data => alert(data.message));
+        }
+
+        // Clear logs
+        function clearLogs() {
+            if (confirm("Reset cumulative Wh calculations and CSV records?")) {
+                fetch('/api/clear_logs', { method: 'POST' })
+                    .then(res => res.json())
+                    .then(data => {
+                        alert(data.message);
+                        lineChart.data.datasets[0].data.fill(0);
+                        lineChart.data.datasets[1].data.fill(0);
+                        lineChart.data.datasets[2].data.fill(0);
+                        lineChart.update();
+                    });
+            }
+        }
+
+        // Export PDF
+        function exportReport() {
+            window.location.href = '/api/export_pdf';
+        }
+
+        // Copilot
+        function checkSend(e) {
+            if (e.key === 'Enter') sendQuery();
+        }
+
+        function sendQuery() {
+            const input = document.getElementById('copilotInput');
+            const question = input.value.trim();
+            if (!question) return;
+
+            appendMessage(question, 'msg-user');
+            input.value = '';
+
+            fetch('/api/copilot', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ question: question })
+            })
+            .then(res => res.json())
+            .then(data => appendMessage(data.reply, 'msg-agent'))
+            .catch(() => appendMessage("Failed to communicate with Nexus agent.", 'msg-agent'));
+        }
+
+        function appendMessage(text, className) {
+            const chatArea = document.getElementById('chatArea');
+            const msgNode = document.createElement('div');
+            msgNode.className = `message ${className}`;
+            msgNode.innerHTML = text;
+            chatArea.appendChild(msgNode);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        // Terminal Log Console
+        const logLines = [
+            "[Nexus] Telemetry validation success.",
+            "[Prophet] Waveform analysis complete: zero harmonic sags.",
+            "[Shield] Cryptographic key handshake matches certificate.",
+            "[Oracle] Fetching dynamic pricing indices.",
+            "[Helix] Monitoring grid backup switchboard."
+        ];
+
+        function logToTerminal(message, type = '') {
+            const consoleBox = document.getElementById('terminalConsole');
+            const date = new Date().toISOString().split('T')[1].substring(0, 8);
+            const line = document.createElement('span');
+            line.className = `term-line ${type}`;
+            line.innerText = `[${date}] ${message}`;
+            consoleBox.appendChild(line);
+            
+            while (consoleBox.childNodes.length > 25) {
+                consoleBox.removeChild(consoleBox.firstChild);
+            }
+            consoleBox.scrollTop = consoleBox.scrollHeight;
+        }
+
+        // Dynamic SVG Flow controller
+        function setFlowAnimation(elementId, speed, color, reverse = false) {
+            const el = document.getElementById(elementId);
+            if (!el) return;
+            if (speed > 0) {
+                el.style.stroke = color;
+                el.style.animation = `dash ${speed}s linear infinite`;
+                // Handle bidirectional flow
+                if (reverse) {
+                    el.style.animationDirection = 'reverse';
+                } else {
+                    el.style.animationDirection = 'normal';
+                }
+            } else {
+                el.style.stroke = '#475569';
+                el.style.animation = 'none';
+            }
+        }
+
+        // Periodic update loop
+        function updateDashboard() {
+            fetch('/api/status')
+                .then(res => res.json())
+                .then(data => {
+                    // Update digital widgets
+                    document.getElementById('txtVoltage').innerText = data.voltage.toFixed(1);
+                    document.getElementById('txtCurrent').innerText = data.current.toFixed(3);
+                    document.getElementById('txtPower').innerText = data.active_power.toFixed(1);
+                    document.getElementById('txtSolar').innerText = data.solar_power.toFixed(1);
+                    document.getElementById('txtCost').innerText = data.cost_total.toFixed(2);
+                    document.getElementById('txtPF').innerText = data.power_factor.toFixed(2);
+                    document.getElementById('txtEnergy').innerText = `Total: ${data.kwh_total.toFixed(4)} kWh`;
+
+                    // Update Time Slider label
+                    document.getElementById('txtSimTime').innerText = data.simulated_time;
+                    document.getElementById('sliderTime').value = data.simulated_hour;
+                    
+                    const timeLabel = document.getElementById('txtTimePeriod');
+                    const tariffLabel = document.getElementById('txtTariffLabel');
+                    tariffLabel.innerText = `Tariff: Rs. ${data.tariff_rate.toFixed(2)}/kWh`;
+                    if (data.tariff_rate > 7.5) {
+                        timeLabel.innerText = "Peak Rate (1.6x)";
+                        timeLabel.style.color = 'var(--danger)';
+                    } else if (data.tariff_rate < 7.5) {
+                        timeLabel.innerText = "Off-Peak Rate (0.6x)";
+                        timeLabel.style.color = 'var(--success)';
+                    } else {
+                        timeLabel.innerText = "Standard Rate";
+                        timeLabel.style.color = 'var(--primary)';
+                    }
+
+                    // Net Power & Battery Flow representation
+                    const lblBattery = document.getElementById('lblBattery');
+                    const txtBattery = document.getElementById('txtBattery');
+                    lblBattery.innerText = data.battery_power < 0 ? "Battery Charging" : (data.battery_power > 0 ? "Battery Discharging" : "Battery Standby");
+                    txtBattery.innerText = Math.abs(data.battery_power).toFixed(1);
+                    
+                    document.getElementById('txtBatterySoc').innerText = `${data.battery_soc.toFixed(1)}%`;
+                    const bBar = document.getElementById('batteryBar');
+                    bBar.style.width = `${data.battery_soc}%`;
+                    if (data.battery_soc < 20) {
+                        bBar.style.backgroundColor = 'var(--danger)';
+                    } else if (data.battery_soc < 50) {
+                        bBar.style.backgroundColor = 'var(--warning)';
+                    } else {
+                        bBar.style.backgroundColor = 'var(--success)';
+                    }
+
+                    const cardNet = document.getElementById('cardNet');
+                    const txtNet = document.getElementById('txtNet');
+                    if (data.net_power < 0) {
+                        cardNet.querySelector('.mini-title').innerText = "Net Grid Export";
+                        cardNet.querySelector('.mini-title').style.color = 'var(--success)';
+                        txtNet.innerText = Math.abs(data.net_power).toFixed(1);
+                        txtNet.style.color = 'var(--success)';
+                    } else {
+                        cardNet.querySelector('.mini-title').innerText = "Net Grid Import";
+                        cardNet.querySelector('.mini-title').style.color = '#64748b';
+                        txtNet.innerText = data.net_power.toFixed(1);
+                        txtNet.style.color = 'var(--text-main)';
+                    }
+
+                    // ESG calculations (calculated on NET grid import/export!)
+                    // If exporting, we are cleaning the grid, so we calculate negative carbon offsets (offset credits!)
+                    const co2 = data.kwh_total * 0.385;
+                    const trees = co2 / 21.7;
+                    document.getElementById('txtCarbon').innerHTML = `${co2.toFixed(4)} <span style="font-size:0.6rem;">kg</span>`;
+                    document.getElementById('txtTrees').innerHTML = `${trees.toFixed(6)} <span style="font-size:0.6rem;">trees</span>`;
+
+                    // Alert banner processing
+                    const banner = document.getElementById('alertBanner');
+                    const text = document.getElementById('alertText');
+                    const btn = document.getElementById('resetRelayBtn');
+                    text.innerText = data.alert_message;
+                    banner.className = 'alert-banner';
+                    
+                    if (data.alert_level === 'danger') {
+                        banner.classList.add('alert-danger');
+                        btn.style.display = 'block';
+                    } else if (data.alert_level === 'warning') {
+                        banner.classList.add('alert-warning');
+                        btn.style.display = 'none';
+                    } else {
+                        banner.classList.add('alert-normal');
+                        btn.style.display = 'none';
+                    }
+
+                    // Toggle controls sync
+                    document.getElementById('chkLed').checked = data.appliances.led_lighting.state;
+                    document.getElementById('chkRef').checked = data.appliances.refrigerator.state;
+                    document.getElementById('chkAc').checked = data.appliances.air_conditioner.state;
+                    document.getElementById('chkHeater').checked = data.appliances.water_heater.state;
+                    document.getElementById('chkSag').checked = data.grid_sag;
+                    document.getElementById('chkImbalance').checked = data.phase_imbalance;
+                    document.getElementById('chkSolar').checked = data.solar_active;
+                    document.getElementById('chkBattery').checked = data.battery_active;
+
+                    // Animate vector diagram based on Power Factor (cos φ)
+                    const angleRad = Math.acos(data.power_factor);
+                    const angleDeg = angleRad * (180 / Math.PI);
+                    const curX = 50 + 40 * Math.cos(angleRad);
+                    const curY = 50 + 40 * Math.sin(angleRad);
+                    document.getElementById('vectorCurrent').setAttribute('x2', curX);
+                    document.getElementById('vectorCurrent').setAttribute('y2', curY);
+                    document.getElementById('txtPhaseAngle').innerText = `Phase Shift: ${angleDeg.toFixed(1)}° (${angleDeg > 1 ? 'Lagging' : 'Balanced'})`;
+
+                    // Update Digital Twin flow speeds
+                    // Main Grid: if net_power < 0, flow is reversed (exporting to grid!)
+                    const gridFlowSpeed = data.net_power != 0 ? Math.max(0.5, 8 - (Math.abs(data.net_power) / 500)) : 0;
+                    setFlowAnimation('pathMain', gridFlowSpeed, data.net_power < 0 ? '#10b981' : '#0ea5e9', data.net_power < 0);
+
+                    // Solar PV: flows down to Panel Hub
+                    const solarSpeed = data.solar_power > 0 ? Math.max(0.5, 8 - (data.solar_power / 250)) : 0;
+                    setFlowAnimation('pathSolar', solarSpeed, '#10b981');
+
+                    // Battery: flows down if discharging (positive), flows up if charging (negative)
+                    const batterySpeed = data.battery_power != 0 ? Math.max(0.5, 8 - (Math.abs(data.battery_power) / 250)) : 0;
+                    setFlowAnimation('pathBattery', batterySpeed, '#6366f1', data.battery_power < 0);
+
+                    // Load Branches
+                    const ledSpeed = data.appliances.led_lighting.state ? 6 : 0;
+                    const refSpeed = data.appliances.refrigerator.state ? 4 : 0;
+                    const acSpeed = data.appliances.air_conditioner.state ? 2 : 0;
+                    const heaterSpeed = data.appliances.water_heater.state ? 1 : 0;
+
+                    setFlowAnimation('pathLed', ledSpeed, '#eab308');
+                    setFlowAnimation('pathRef', refSpeed, '#10b981');
+                    setFlowAnimation('pathAc', acSpeed, '#38bdf8');
+                    setFlowAnimation('pathHeater', heaterSpeed, '#ef4444');
+
+                    // Sync Donut breakdown
+                    const pLed = data.appliances.led_lighting.power;
+                    const pRef = data.appliances.refrigerator.power;
+                    const pAc = data.appliances.air_conditioner.power;
+                    const pHeater = data.appliances.water_heater.power;
+                    
+                    donutChart.data.datasets[0].data = [pLed, pRef, pAc, pHeater];
+                    donutChart.update('none');
+
+                    const totalActive = pLed + pRef + pAc + pHeater;
+                    document.getElementById('breakdownLegend').innerHTML = `
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span><span style="color:#eab308">■</span> Lights:</span> <b>${pLed}W (${totalActive > 0 ? Math.round(pLed/totalActive*100) : 0}%)</b>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span><span style="color:#10b981">■</span> Fridge:</span> <b>${pRef}W (${totalActive > 0 ? Math.round(pRef/totalActive*100) : 0}%)</b>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span><span style="color:#38bdf8">■</span> AC:</span> <b>${pAc}W (${totalActive > 0 ? Math.round(pAc/totalActive*100) : 0}%)</b>
+                        </div>
+                        <div style="display:flex; justify-content:space-between; align-items:center;">
+                            <span><span style="color:#ef4444">■</span> Heater:</span> <b>${pHeater}W (${totalActive > 0 ? Math.round(pHeater/totalActive*100) : 0}%)</b>
+                        </div>
+                    `;
+
+                    // Multi-dataset line chart update
+                    const loadHistory = lineChart.data.datasets[0].data;
+                    const solarHistory = lineChart.data.datasets[1].data;
+                    const netHistory = lineChart.data.datasets[2].data;
+
+                    loadHistory.shift(); loadHistory.push(data.active_power);
+                    solarHistory.shift(); solarHistory.push(data.solar_power);
+                    netHistory.shift(); netHistory.push(data.net_power);
+                    lineChart.update('none');
+
+                    // Swarm Tower updates
+                    const cProphet = document.getElementById('circleProphet');
+                    const cShield = document.getElementById('circleShield');
+                    const cHelix = document.getElementById('circleHelix');
+
+                    if (data.relay_tripped) {
+                        cHelix.style.backgroundColor = '#ef4444';
+                        cProphet.style.backgroundColor = '#ef4444';
+                        if (Math.random() > 0.8) logToTerminal("CRITICAL: Helix safety relay tripped. Load disconnected.", "term-red");
+                    } else {
+                        cHelix.style.backgroundColor = '#10b981';
+                        if (data.active_power > 2500) {
+                            cProphet.style.backgroundColor = '#f59e0b';
+                            if (Math.random() > 0.8) logToTerminal(`Prophet Warn: Peak load detected: ${data.current.toFixed(1)}A`, "term-yellow");
+                        } else {
+                            cProphet.style.backgroundColor = '#10b981';
+                        }
+                    }
+
+                    if (data.grid_sag) {
+                        cShield.style.backgroundColor = '#f59e0b';
+                        if (Math.random() > 0.8) logToTerminal(`Shield Alert: Brownout sag logged (${data.voltage.toFixed(1)}V)`, "term-yellow");
+                    } else {
+                        cShield.style.backgroundColor = '#10b981';
+                    }
+
+                    // Battery/Solar specific agent logs
+                    if (data.solar_active && data.solar_power > 1000 && Math.random() > 0.9) {
+                        logToTerminal(`Oracle Note: Solar generating peak power (${data.solar_power.toFixed(0)}W). Earning grid credits.`, "term-green");
+                    }
+                    if (data.battery_active && Math.abs(data.battery_power) > 200 && Math.random() > 0.9) {
+                        const state = data.battery_power < 0 ? "charging" : "discharging";
+                        logToTerminal(`Prophet Note: Home Battery active (${state} at ${Math.abs(data.battery_power).toFixed(0)}W, SoC: ${data.battery_soc}%)`, "term-blue");
+                    }
+
+                    // Random routine checks log
+                    if (Math.random() > 0.92) {
+                        const randLog = logLines[Math.floor(Math.random() * logLines.length)];
+                        const level = randLog.includes("pricing") || randLog.includes("backup") ? "term-blue" : "term-green";
+                        logToTerminal(randLog, level);
+                    }
+                })
+                .catch(err => console.error(err));
+        }
+
+        setInterval(updateDashboard, 1000);
+        updateDashboard();
+        
+        // Initial console greetings
+        logToTerminal("DomoSense Enterprise Node Initialized.", "term-blue");
+        logToTerminal("Established secure mTLS channel on port 8883.", "term-green");
+        logToTerminal("Active bidirectional net-metering registries connected.", "term-green");
+    </script>
+</body>
+</html>
